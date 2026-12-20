@@ -20,7 +20,7 @@ import sys
 
 MAX_SLIPPAGE_BPS = 200
 PER_SYMBOL_CAP = 0.22          # stay under the 25% max_weight_bps cap
-REBALANCE_EVERY = 8            # bars between full rebalances
+REBALANCE_EVERY = 4            # bars between full rebalances
 STOP_LOSS = -0.08             # exit a position down this much vs cost
 TAKE_PROFIT = 0.14             # trim a position up this much vs cost
 DRAWDOWN_BRAKE = 0.11         # equity drawdown that forces cash
@@ -184,13 +184,13 @@ class Bot:
         universe = max(1, len(self.symbols))
         frac = breadth / universe
         if frac >= 0.7:
-            gross = 0.62
+            gross = 0.40
         elif frac >= 0.55:
-            gross = 0.45
-        elif frac >= 0.4:
             gross = 0.28
+        elif frac >= 0.4:
+            gross = 0.16
         elif frac >= 0.25:
-            gross = 0.14
+            gross = 0.08
         else:
             gross = 0.0
         ranked = sorted(scored, key=lambda row: (-row[1], row[0]))
@@ -202,14 +202,19 @@ class Bot:
             for row, w in zip(leaders, weights):
                 targets[row[0]] = min(PER_SYMBOL_CAP, gross * w / total_w)
         # Dip sleeve: washed-out RSI with the latest bar turning up.
+        # Hourly Solana names mean-revert hard after a washout, so this
+        # sleeve carries more weight than momentum chasing.
+        dips = []
         for sym in self.symbols:
             hist = self.closes.get(sym) or []
             if len(hist) < 16 or sym in targets:
                 continue
             r = self.rsi(hist)
-            if r is not None and r < 28.0 and hist[-1] > hist[-2]:
-                targets[sym] = 0.08
-                break
+            r24 = self.ret(hist, min(24, len(hist) - 1)) or 0.0
+            if r is not None and r < 34.0 and hist[-1] > hist[-2] and r24 < 0.02:
+                dips.append((r, sym))
+        for _r, sym in sorted(dips)[:3]:
+            targets[sym] = 0.15
         return targets
 
     def decide(self, msg):
@@ -296,6 +301,9 @@ class Bot:
             if pnl <= STOP_LOSS or (r is not None and r > 82.0 and pnl > 0.04):
                 sell(sym, 1.0)
                 stopped.add(sym)
+            elif r is not None and r > 58.0 and pnl > 0.015:
+                sell(sym, 1.0)  # dip bounce harvested; back to cash
+                stopped.add(sym)
             elif pnl >= TAKE_PROFIT:
                 sell(sym, 0.5)
 
@@ -305,7 +313,7 @@ class Bot:
                       default=0)
         if not self.started and not positions and history < 8 and self.symbols:
             self.started = True
-            each = equity * 0.24 / len(self.symbols)
+            each = equity * 0.18 / len(self.symbols)
             for sym in self.symbols:
                 if self.price(sym) > 0:
                     buy(sym, each)
