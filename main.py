@@ -20,8 +20,8 @@ import sys
 
 MAX_SLIPPAGE_BPS = 200
 PER_SYMBOL_CAP = 0.22          # stay under the 25% max_weight_bps cap
-REBALANCE_EVERY = 4            # bars between full rebalances
-STOP_LOSS = -0.055             # exit a position down this much vs cost
+REBALANCE_EVERY = 8            # bars between full rebalances
+STOP_LOSS = -0.08             # exit a position down this much vs cost
 TAKE_PROFIT = 0.14             # trim a position up this much vs cost
 DRAWDOWN_BRAKE = 0.11         # equity drawdown that forces cash
 COOLDOWN_BARS = 10             # bars in cash after the brake fires
@@ -184,18 +184,18 @@ class Bot:
         universe = max(1, len(self.symbols))
         frac = breadth / universe
         if frac >= 0.7:
-            gross = 0.78
+            gross = 0.62
         elif frac >= 0.55:
-            gross = 0.58
+            gross = 0.45
         elif frac >= 0.4:
-            gross = 0.38
+            gross = 0.28
         elif frac >= 0.25:
-            gross = 0.20
+            gross = 0.14
         else:
             gross = 0.0
         ranked = sorted(scored, key=lambda row: (-row[1], row[0]))
         targets = {}
-        leaders = [row for row in ranked if row[1] > 0 and row[3] > -0.01][:3]
+        leaders = [row for row in ranked if row[1] > 0 and row[2] > 0 and row[3] > 0][:3]
         if gross > 0 and leaders:
             weights = [0.42, 0.33, 0.25][:len(leaders)]
             total_w = sum(weights)
@@ -207,8 +207,8 @@ class Bot:
             if len(hist) < 16 or sym in targets:
                 continue
             r = self.rsi(hist)
-            if r is not None and r < 30.0 and hist[-1] > hist[-2]:
-                targets[sym] = 0.11
+            if r is not None and r < 28.0 and hist[-1] > hist[-2]:
+                targets[sym] = 0.08
                 break
         return targets
 
@@ -293,7 +293,7 @@ class Bot:
                 continue
             pnl = value / cost - 1.0
             r = self.rsi(self.closes.get(sym) or [])
-            if pnl <= STOP_LOSS or (r is not None and r > 78.0 and pnl > 0.04):
+            if pnl <= STOP_LOSS or (r is not None and r > 82.0 and pnl > 0.04):
                 sell(sym, 1.0)
                 stopped.add(sym)
             elif pnl >= TAKE_PROFIT:
@@ -305,7 +305,7 @@ class Bot:
                       default=0)
         if not self.started and not positions and history < 8 and self.symbols:
             self.started = True
-            each = equity * 0.36 / len(self.symbols)
+            each = equity * 0.24 / len(self.symbols)
             for sym in self.symbols:
                 if self.price(sym) > 0:
                     buy(sym, each)
@@ -313,7 +313,7 @@ class Bot:
         self.started = True
 
         # Full rebalance on a cadence; stops above already ran.
-        if self.batch_count % REBALANCE_EVERY != 0 and self.orders_sent >= 8:
+        if self.batch_count != 1 and self.batch_count % REBALANCE_EVERY != 0:
             return orders[:self.max_orders]
         targets = self.target_weights()
         for sym in sorted(positions):
@@ -321,14 +321,14 @@ class Bot:
                 continue
             _qty, value, _cost = positions[sym]
             want = targets.get(sym, 0.0) * equity
-            if value > want + max(0.03 * equity, 25.0) and value > 0:
+            if value > want + max(0.05 * equity, 40.0) and value > 0:
                 sell(sym, min(1.0, (value - want) / value))
         for sym in sorted(targets):
             if sym in stopped:
                 continue
             have = positions.get(sym, (0.0, 0.0, 0.0))[1]
             want = targets[sym] * equity
-            if want > have + max(0.03 * equity, 25.0):
+            if want > have + max(0.05 * equity, 40.0):
                 buy(sym, want - have)
         return orders[:self.max_orders]
 
