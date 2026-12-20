@@ -21,7 +21,7 @@ import sys
 MAX_SLIPPAGE_BPS = 200
 PER_SYMBOL_CAP = 0.22          # stay under the 25% max_weight_bps cap
 REBALANCE_EVERY = 4            # bars between full rebalances
-STOP_LOSS = -0.08             # exit a position down this much vs cost
+STOP_LOSS = -0.06              # exit a position down this much vs cost
 TAKE_PROFIT = 0.14             # trim a position up this much vs cost
 DRAWDOWN_BRAKE = 0.11         # equity drawdown that forces cash
 COOLDOWN_BARS = 10             # bars in cash after the brake fires
@@ -211,10 +211,10 @@ class Bot:
                 continue
             r = self.rsi(hist)
             r24 = self.ret(hist, min(24, len(hist) - 1)) or 0.0
-            if r is not None and r < 34.0 and hist[-1] > hist[-2] and r24 < 0.02:
+            if r is not None and r < 32.0 and hist[-1] > hist[-2] and r24 < 0.02:
                 dips.append((r, sym))
         for _r, sym in sorted(dips)[:3]:
-            targets[sym] = 0.15
+            targets[sym] = 0.12
         return targets
 
     def decide(self, msg):
@@ -301,7 +301,7 @@ class Bot:
             if pnl <= STOP_LOSS or (r is not None and r > 82.0 and pnl > 0.04):
                 sell(sym, 1.0)
                 stopped.add(sym)
-            elif r is not None and r > 58.0 and pnl > 0.015:
+            elif r is not None and r > 55.0 and pnl > 0.01:
                 sell(sym, 1.0)  # dip bounce harvested; back to cash
                 stopped.add(sym)
             elif pnl >= TAKE_PROFIT:
