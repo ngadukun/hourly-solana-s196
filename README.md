@@ -12,17 +12,17 @@ no wallet, no network calls, no real funds.
 
 ## Strategy
 
-Cash-first breadth rotation. The share of the seven assets trading above their
-12-bar EMA with positive 18h momentum sets gross exposure (0% in a weak tape,
-up to ~78% when breadth is strong). Exposure goes to the top three names by
-volatility-damped blended 6h/18h momentum, each capped at 22% of equity. An
-oversold (RSI(14) < 30) name whose latest bar turns up earns a small 11% dip
-sleeve even in a weak regime. Every bar checks per-position stops (-5.5% vs
-cost), overbought exits and profit trims; an 11% equity drawdown flattens the
-book and cools down in cash for 10 bars. A light equal-weight starter basket
-covers a cold start with no warmup history. Rebalances run every 4 bars and
-only when a position is at least 3% of equity away from target, keeping fees
-and churn low.
+Cash-first breadth rotation with a dip sleeve. The share of the seven assets
+trading above their 12-bar EMA with positive 18h momentum sets momentum gross
+exposure (0% in a weak tape, up to ~40% when breadth is strong), allocated to
+the top three names by volatility-damped blended 6h/18h momentum, each capped
+at 22% of equity. The heavier sleeve is mean reversion: up to three washed-out
+names (RSI(14) < 32, latest bar turning up) get 12% slots each, harvested when
+RSI reclaims 55 in profit. Every bar checks per-position stops (-6% vs cost),
+overbought exits and profit trims; an 11% equity drawdown flattens the book
+and cools down in cash for 10 bars. A light equal-weight starter basket covers
+a cold start with no warmup history. Rebalances run every 4 bars and only when
+a position is at least 5% of equity away from target, keeping fees low.
 
 ## Protocol
 
